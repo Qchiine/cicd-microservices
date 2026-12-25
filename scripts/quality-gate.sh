@@ -1,7 +1,7 @@
 #!/bin/sh
 # Score de qualite pondere calcule a partir des metriques SonarQube.
 # Usage : quality-gate.sh <cle:nom> ... (avec SONAR_TOKEN exporte)
-set -eu
+set -u
 
 SONAR_HOST="${SONAR_HOST:-http://host.docker.internal:9999}"
 SEUIL_ROUGE="${SEUIL_ROUGE:-60}"
@@ -22,7 +22,7 @@ for couple in "$@"; do
     cle=$(printf '%s' "$couple" | cut -d: -f1)
     nom=$(printf '%s' "$couple" | cut -d: -f2)
 
-    reponse=$(curl -s -f -u ":${SONAR_TOKEN}" \
+    reponse=$(curl -s -f -u ":${SONAR_TOKEN:-}" \
         "$SONAR_HOST/api/measures/component?component=$cle&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density")
     if [ -z "$reponse" ]; then
         echo "Mesures indisponibles pour $nom" >&2
