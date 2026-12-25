@@ -1,0 +1,7 @@
+# TP 32 - Pipeline CI/CD microservices
+# Projet support : car, client, gateway, server_eureka + deploy
+target/
+*/target/
+*.log
+.idea/
+*.iml
