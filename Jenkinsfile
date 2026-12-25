@@ -45,7 +45,7 @@ pipeline {
                         analyses[target.module] = {
                             withCredentials([string(credentialsId: target.credential, variable: 'SONAR_TOKEN')]) {
                                 dir(target.module) {
-                                    sh "mvn -B -ntp sonar:sonar -Dsonar.host.url=${SONAR_HOST} -Dsonar.login=\$SONAR_TOKEN -Dsonar.projectKey=${target.key} -Dsonar.projectName=${target.module}-service"
+                                    sh "mvn -B -ntp org.sonarsource.scanner.maven:sonar-maven-plugin:3.11.0.3922:sonar -Dsonar.host.url=${SONAR_HOST} -Dsonar.login=\$SONAR_TOKEN -Dsonar.projectKey=${target.key} -Dsonar.projectName=${target.module}-service"
                                 }
                             }
                         }
