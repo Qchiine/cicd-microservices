@@ -61,7 +61,7 @@ pipeline {
                     string(credentialsId: 'sonar-car-token', variable: 'TOKEN_CAR'),
                     string(credentialsId: 'sonar-client-token', variable: 'TOKEN_CLIENT')
                 ]) {
-                    sh 'scripts/quality-gate.sh qchiine-car:car "$TOKEN_CAR" qchiine-client:client "$TOKEN_CLIENT"'
+                    sh 'sh scripts/quality-gate.sh qchiine-car:car "$TOKEN_CAR" qchiine-client:client "$TOKEN_CLIENT"'
                 }
             }
         }
@@ -78,7 +78,7 @@ pipeline {
 
         stage('Smoke test') {
             steps {
-                sh 'scripts/smoke-test.sh'
+                sh 'sh scripts/smoke-test.sh'
             }
         }
     }
