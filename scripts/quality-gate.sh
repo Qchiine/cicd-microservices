@@ -23,7 +23,8 @@ for couple in "$@"; do
     cle=$(printf '%s' "$couple" | cut -d: -f1)
     nom=$(printf '%s' "$couple" | cut -d: -f2)
 
-    reponse=$(curl -s -f -u "${SONAR_TOKEN:-}:" \
+    echo "Diagnostic : SONAR_TOKEN=${#SONAR_TOKEN} caracteres, cible $SONAR_HOST, projet $cle" >&2
+    reponse=$(curl -s -u "${SONAR_TOKEN:-}:" \
         "$SONAR_HOST/api/measures/component?component=$cle&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density")
     if [ -z "$reponse" ]; then
         echo "Mesures indisponibles pour $nom" >&2
