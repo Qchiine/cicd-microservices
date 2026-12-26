@@ -19,7 +19,7 @@ verifie() {
     return 1
 }
 
-verifie "eureka" "http://localhost:8761/"
-verifie "car-service" "http://localhost:8082/srv-rest/cars"
-verifie "client-service" "http://localhost:8081/srv-rest/clients"
-verifie "gateway" "http://localhost:8888/"
+verifie "eureka" "http://host.docker.internal:8761/"
+verifie "car-service" "http://host.docker.internal:8089/srv-rest/cars"
+verifie "client-service" "http://host.docker.internal:8088/srv-rest/clients"
+verifie "gateway" "http://host.docker.internal:8888/"
