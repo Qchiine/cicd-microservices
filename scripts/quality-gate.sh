@@ -25,7 +25,7 @@ for couple in "$@"; do
 
     echo "Diagnostic : cible $SONAR_HOST, projet $cle" >&2
     reponse=$(curl -s -u "${SONAR_TOKEN:-}:" \
-        "$SONAR_HOST/api/measures/component?component=$cle&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density")
+        "$SONAR_HOST/api/measures/component?component=$cle\&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density")
     if [ -z "$reponse" ]; then
         echo "Mesures indisponibles pour $nom" >&2
         exit 1
