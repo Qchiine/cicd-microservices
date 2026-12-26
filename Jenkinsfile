@@ -8,6 +8,7 @@ pipeline {
 
     environment {
         SONAR_HOST = 'http://host.docker.internal:9999'
+        SONAR_METRICS = 'bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density'
         COMPOSE_DIR = 'deploy'
     }
 
@@ -58,11 +59,12 @@ pipeline {
         stage('Quality gate') {
             steps {
                 withCredentials([
-                    string(credentialsId: 'sonar-car-token', variable: 'TOKEN_CAR'),
-                    string(credentialsId: 'sonar-client-token', variable: 'TOKEN_CLIENT')
+                    string(credentialsId: 'sonar-car-token', variable: 'SONAR_TOKEN_CAR'),
+                    string(credentialsId: 'sonar-client-token', variable: 'SONAR_TOKEN_CLIENT')
                 ]) {
-                    sh 'sh scripts/quality-gate.sh qchiine-car:car "$TOKEN_CAR" qchiine-client:client "$TOKEN_CLIENT"'
+                    sh 'sh scripts/collecter-metriques.sh qchiine-car:car "$SONAR_TOKEN_CAR" qchiine-client:client "$SONAR_TOKEN_CLIENT"'
                 }
+                sh 'sh scripts/quality-gate.sh "$SONAR_METRICS" qchiine-car:car qchiine-client:client'
             }
         }
 

@@ -1,17 +1,18 @@
 #!/bin/sh
-# Score de qualite pondere calcule a partir des metriques SonarQube.
-# Usage : quality-gate.sh cle:nom ... avec SONAR_TOKEN exporte (vide pour acces anonyme).
+# Score de qualite pondere calcule a partir des mesures exportees par l API SonarQube.
+# Usage : quality-gate.sh mesure1,m2,... cle1:nom1 cle2:nom2 ...
 set -u
 
-SONAR_HOST="${SONAR_HOST:-http://host.docker.internal:9999}"
-SEUIL_ROUGE="${SEUIL_ROUGE:-60}"
-SEUIL_ORANGE="${SEUIL_ORANGE:-80}"
-METRIQUES="bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density"
-
-if [ "$#" -eq 0 ]; then
-    echo "Aucun projet a evaluer" >&2
+if [ "$#" -lt 2 ]; then
+    echo "Usage : quality-gate.sh mesures cle:nom ..." >&2
     exit 2
 fi
+
+METRIQUES="$1"
+shift
+
+SEUIL_ROUGE="${SEUIL_ROUGE:-60}"
+SEUIL_ORANGE="${SEUIL_ORANGE:-80}"
 
 valeur() {
     metric=$2
@@ -23,18 +24,20 @@ note_finale=100
 for couple in "$@"; do
     cle=$(printf "%s" "$couple" | cut -d: -f1)
     nom=$(printf "%s" "$couple" | cut -d: -f2)
-    jeton="${SONAR_TOKEN:-}"
 
-    reponse=$(curl -s "$SONAR_HOST/api/measures/component?component=${cle}&metricKeys=$METRIQUES")
+    if [ ! -f "sonar-$cle.json" ]; then
+        echo "Mesures absentes pour $nom" >&2
+        exit 1
+    fi
+    reponse=$(cat "sonar-$cle.json")
 
     bugs=$(valeur "$reponse" bugs); bugs=${bugs:-0}
     vulnerabilites=$(valeur "$reponse" vulnerabilities); vulnerabilites=${vulnerabilites:-0}
     code_smells=$(valeur "$reponse" code_smells); code_smells=${code_smells:-0}
-    couverture=$(valeur "$reponse" coverage)
     duplication=$(valeur "$reponse" duplicated_lines_density); duplication=${duplication:-0}
-
+    couverture=$(valeur "$reponse" coverage)
     if [ -z "$couverture" ]; then
-        echo "Mesures indisponibles pour $nom" >&2
+        echo "Couverture absente pour $nom" >&2
         exit 1
     fi
 
@@ -45,7 +48,6 @@ for couple in "$@"; do
     }')
 
     echo "$nom : bugs=$bugs vulnerabilites=$vulnerabilites code_smells=$code_smells couverture=$couverture% duplication=$duplication% -> note=$note/100"
-
     note_finale=$(awk -v a="$note_finale" -v b="$note" 'BEGIN { printf "%.1f", (a < b) ? a : b }')
 done
 
