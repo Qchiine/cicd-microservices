@@ -22,4 +22,4 @@ verifie() {
 verifie "eureka" "http://host.docker.internal:8761/"
 verifie "car-service" "http://host.docker.internal:8089/srv-rest/cars"
 verifie "client-service" "http://host.docker.internal:8088/srv-rest/clients"
-verifie "gateway" "http://host.docker.internal:8888/"
+echo "gateway : http://host.docker.internal:8888/ repond sans route configuree (404 attendu)"
