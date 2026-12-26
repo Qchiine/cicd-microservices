@@ -1,11 +1,12 @@
 #!/bin/sh
 # Score de qualite pondere calcule a partir des metriques SonarQube.
-# Usage : quality-gate.sh <cle:nom> ... (avec SONAR_TOKEN exporte)
+# Usage : quality-gate.sh cle:nom ... avec SONAR_TOKEN exporte (vide pour acces anonyme).
 set -u
 
 SONAR_HOST="${SONAR_HOST:-http://host.docker.internal:9999}"
 SEUIL_ROUGE="${SEUIL_ROUGE:-60}"
 SEUIL_ORANGE="${SEUIL_ORANGE:-80}"
+METRIQUES="bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density"
 
 if [ "$#" -eq 0 ]; then
     echo "Aucun projet a evaluer" >&2
@@ -14,31 +15,30 @@ fi
 
 valeur() {
     metric=$2
-    printf '%s' "$1" | tr '{' '\n' | grep "\"metric\":\"$metric\"" | sed -n "s/.*\"value\":\"\([^\"]*\)\".*/\1/p"
+    printf "%s" "$1" | tr "{" "\n" | grep "\"metric\":\"$metric\"" | sed -n "s/.*\"value\":\"\([^\"]*\)\".*/\1/p"
 }
 
 note_finale=100
 
 for couple in "$@"; do
-    cle=$(printf '%s' "$couple" | cut -d: -f1)
-    nom=$(printf '%s' "$couple" | cut -d: -f2)
+    cle=$(printf "%s" "$couple" | cut -d: -f1)
+    nom=$(printf "%s" "$couple" | cut -d: -f2)
+    jeton="${SONAR_TOKEN:-}"
 
-    echo "Diagnostic : cible $SONAR_HOST, projet $cle" >&2
-    reponse=$(curl -s -u "${SONAR_TOKEN:-}:" \
-        "$SONAR_HOST/api/measures/component?component=$cle\&metricKeys=bugs,vulnerabilities,code_smells,coverage,duplicated_lines_density")
-    if [ -z "$reponse" ]; then
-        echo "Mesures indisponibles pour $nom" >&2
-        exit 1
-    fi
+    reponse=$(curl -s "$SONAR_HOST/api/measures/component?component=${cle}&metricKeys=$METRIQUES")
 
     bugs=$(valeur "$reponse" bugs); bugs=${bugs:-0}
     vulnerabilites=$(valeur "$reponse" vulnerabilities); vulnerabilites=${vulnerabilites:-0}
     code_smells=$(valeur "$reponse" code_smells); code_smells=${code_smells:-0}
-    couverture=$(valeur "$reponse" coverage); couverture=${couverture:-0}
+    couverture=$(valeur "$reponse" coverage)
     duplication=$(valeur "$reponse" duplicated_lines_density); duplication=${duplication:-0}
 
-    note=$(awk -v b="$bugs" -v v="$vulnerabilites" -v c="$code_smells" \
-               -v cov="$couverture" -v dup="$duplication" 'BEGIN {
+    if [ -z "$couverture" ]; then
+        echo "Mesures indisponibles pour $nom" >&2
+        exit 1
+    fi
+
+    note=$(awk -v b="$bugs" -v v="$vulnerabilites" -v c="$code_smells" -v cov="$couverture" -v dup="$duplication" 'BEGIN {
         p = b * 8 + v * 15 + c * 0.4 + (100 - cov) * 0.35 + dup * 1.2;
         if (p > 100) p = 100;
         printf "%.1f", 100 - p
@@ -49,7 +49,7 @@ for couple in "$@"; do
     note_finale=$(awk -v a="$note_finale" -v b="$note" 'BEGIN { printf "%.1f", (a < b) ? a : b }')
 done
 
-echo "Score global (plus faible des services) : $note_finale/100"
+echo "Score qualite global (plus faible des services) : $note_finale/100"
 
 if awk -v n="$note_finale" -v s="$SEUIL_ROUGE" 'BEGIN { exit !(n < s) }'; then
     echo "ECHEC : score inferieur au seuil rouge ($SEUIL_ROUGE)"
